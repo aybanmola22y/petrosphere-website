@@ -70,6 +70,7 @@ export function NewsGridCard({
           src={item.imageSrc}
           alt={item.title}
           fill
+          unoptimized
           className="object-contain bg-muted transition-transform duration-700 ease-out group-hover/card:scale-[1.01]"
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
           priority={index < 3}

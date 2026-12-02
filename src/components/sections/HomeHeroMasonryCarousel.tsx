@@ -46,8 +46,8 @@ function MasonryColumn({
               src={image.src}
               alt={image.alt ?? ""}
               fill
+              unoptimized
               priority={Boolean(priority && index < 2)}
-              quality={88}
               className="object-cover"
               sizes="(max-width: 1024px) 28vw, 160px"
               draggable={false}

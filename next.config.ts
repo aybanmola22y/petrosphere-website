@@ -118,7 +118,9 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
-    qualities: [75, 88, 92],
+    // Hobby plan: avoid re-billing the same transform every few days.
+    minimumCacheTTL: 2678400,
+    qualities: [75, 88],
     remotePatterns: [
       {
         protocol: "https",

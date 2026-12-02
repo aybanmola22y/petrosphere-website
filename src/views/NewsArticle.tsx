@@ -65,6 +65,7 @@ function NewsBodyBlockView({ block }: { block: NewsBodyBlock }) {
           alt={block.alt ?? ""}
           width={1200}
           height={800}
+          unoptimized
           className="h-auto w-full"
           sizes="(max-width: 1280px) 100vw, 920px"
         />
@@ -175,6 +176,7 @@ export default function NewsArticle({ article, shareUrl, related, referenceIndex
                         alt={article.title}
                         width={1200}
                         height={630}
+                        unoptimized
                         className="h-auto w-full"
                         sizes="(max-width: 1280px) 100vw, 920px"
                         priority
@@ -267,6 +269,7 @@ export default function NewsArticle({ article, shareUrl, related, referenceIndex
                             alt=""
                             role="presentation"
                             fill
+                            unoptimized
                             className="object-contain transition-transform duration-300 group-hover:scale-[1.02]"
                             sizes="112px"
                           />

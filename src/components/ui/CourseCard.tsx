@@ -58,7 +58,8 @@ export function CourseCard({ course, imageSrc }: CourseCardProps) {
             src={visual.src}
             alt={visual.alt}
             fill
-            quality={88}
+            unoptimized
+            quality={75}
             className={cn(
               "h-full w-full",
               visual.objectClass ?? "object-cover object-top",

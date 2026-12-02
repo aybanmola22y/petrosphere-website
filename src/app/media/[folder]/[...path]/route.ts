@@ -95,14 +95,18 @@ export async function GET(req: Request, ctx: Ctx) {
       upstream.headers.get("content-type"),
     );
 
+    // Cache successful binary media on the CDN so hero/news/video hits
+    // don't burn Fluid CPU on every pageview. Never cache HTML/error bodies.
+    const isBinaryMedia = /^(image|video)\//i.test(contentType);
+    const cacheControl =
+      isBinaryMedia && upstream.status < 400
+        ? "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400"
+        : "private, no-store";
+
     const headers: Record<string, string> = {
       "Content-Type": contentType,
       "Accept-Ranges": "bytes",
-      // Do not let Vercel CDN cache media — a prior bad apex redirect
-      // ("Redirecting...") poisoned /media/* entries and broke <video>.
-      "Cache-Control": "private, no-store",
-      "CDN-Cache-Control": "no-store",
-      "Vercel-CDN-Cache-Control": "no-store",
+      "Cache-Control": cacheControl,
       Vary: "Range",
     };
 

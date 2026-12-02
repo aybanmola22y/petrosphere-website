@@ -215,8 +215,8 @@ export function HomeHeroCarousel() {
                       src={slide.src}
                       alt={slide.alt}
                       fill
+                      unoptimized
                       priority={index < 5}
-                      quality={92}
                       className="object-cover"
                       sizes="(max-width: 640px) 50vw, (max-width: 1280px) 30vw, 25vw"
                       draggable={false}
