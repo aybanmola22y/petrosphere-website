@@ -1,5 +1,8 @@
+import https from "https";
+
 import type { CompanyNewsItem, CompanyNewsCategory, NewsBodyBlock } from "@/data/companyNews";
 import { stripEmbeddedRelatedPosts } from "@/data/companyNews";
+import { toProxiedPetrosphereAssetUrl } from "@/lib/petrosphere-asset-url";
 import { canonicalNewsSlug, newsSlugsMatch, normalizeNewsRouteSlug } from "@/lib/news-slug";
 
 const SOURCE_URL = "https://petrosphere.com.ph/latest-news/";
@@ -8,6 +11,76 @@ const REQUEST_HEADERS = {
   "user-agent": "petrosphere-web/1.0 (+https://example.invalid)",
   accept: "text/html,application/xhtml+xml",
 } as const;
+
+const DEFAULT_HOSTINGER_IP = "185.187.241.156";
+
+/** Public domain points at Vercel — WordPress HTML must be fetched from Hostinger origin. */
+function pathnameFromPetrosphereUrl(url: string): string | null {
+  try {
+    const u = new URL(url);
+    if (!/(^|\.)petrosphere\.com\.ph$/i.test(u.hostname)) return null;
+    return `${u.pathname}${u.search}` || "/";
+  } catch {
+    return null;
+  }
+}
+
+function getHostingerFetchHostname(): string {
+  const explicit = process.env.HOSTINGER_ORIGIN_IP?.trim();
+  if (explicit) return explicit;
+  const origin =
+    process.env.HOSTINGER_UPLOAD_ORIGIN?.trim() || process.env.HOSTINGER_UPLOAD_URL?.trim() || "";
+  try {
+    const host = new URL(origin).hostname;
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return host;
+  } catch {
+    /* fall through */
+  }
+  return DEFAULT_HOSTINGER_IP;
+}
+
+function getHostingerVhost(): string {
+  return process.env.HOSTINGER_UPLOAD_HOST_HEADER?.trim() || "petrosphere.com.ph";
+}
+
+async function fetchHostingerHtml(pathname: string): Promise<string> {
+  const vhost = getHostingerVhost();
+  const hostname = getHostingerFetchHostname();
+  const path = pathname.startsWith("/") ? pathname : `/${pathname}`;
+
+  return new Promise((resolve, reject) => {
+    const req = https.request(
+      {
+        protocol: "https:",
+        hostname,
+        port: 443,
+        path,
+        method: "GET",
+        servername: vhost,
+        headers: {
+          Host: vhost,
+          ...REQUEST_HEADERS,
+        },
+        rejectUnauthorized: process.env.HOSTINGER_TLS_INSECURE === "true" ? false : true,
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (c) => chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c)));
+        res.on("end", () => {
+          const status = res.statusCode ?? 502;
+          const body = Buffer.concat(chunks).toString("utf8");
+          if (status >= 400) {
+            reject(new Error(`Hostinger fetch failed: ${status} (${path})`));
+            return;
+          }
+          resolve(body);
+        });
+      },
+    );
+    req.on("error", reject);
+    req.end();
+  });
+}
 
 /** When false, public pages use CMS/local news only (no live scrape of the old WP site). */
 export function isPetrosphereWpNewsFetchEnabled(): boolean {
@@ -262,6 +335,11 @@ function dedupeLeadingParagraphs(blocks: NewsBodyBlock[]): NewsBodyBlock[] {
 }
 
 async function fetchHtml(url: string): Promise<string> {
+  const hostingerPath = pathnameFromPetrosphereUrl(url);
+  if (hostingerPath) {
+    return fetchHostingerHtml(hostingerPath);
+  }
+
   const res = await fetch(url, {
     next: { revalidate: 60 * 30 },
     headers: REQUEST_HEADERS,
@@ -274,8 +352,10 @@ export async function fetchPetrosphereNewsArticleByUrl(sourceUrl: string): Promi
   const html = await fetchHtml(sourceUrl);
   const title = parseTitleFromHtml(html) ?? "News";
   const publishedAt = parseIsoDateFromHtml(html) ?? "1970-01-01";
-  const imageSrc = parseOgImage(html) ?? "/logos/petrosphere.svg";
-  const body = parseArticleBodyBlocks(html);
+  const imageSrc = toProxiedPetrosphereAssetUrl(parseOgImage(html) ?? "/logos/petrosphere.svg");
+  const body = parseArticleBodyBlocks(html).map((block) =>
+    block.type === "image" ? { ...block, src: toProxiedPetrosphereAssetUrl(block.src) } : block,
+  );
   const summary =
     parseMetaDescription(html) ??
     "Read the full update on Petrosphere's official website.";
@@ -302,7 +382,7 @@ export async function fetchPetrosphereNewsArticleBySlug(slug: string): Promise<C
   if (!normalizedSlug) return null;
 
   // Search the latest-news index pages for the matching slug, then fetch the full article page.
-  const maxPages = 8;
+  const maxPages = 16;
   for (let page = 1; page <= maxPages; page++) {
     const url = page === 1 ? SOURCE_URL : `${SOURCE_URL.replace(/\/$/, "")}/page/${page}/`;
     const html = await fetchHtml(url).catch(() => null);
@@ -330,21 +410,19 @@ export async function fetchPetrosphereLatestNews(limit = 6): Promise<CompanyNews
 
   // The first page's HTML typically includes only a couple of posts; older posts are on /page/2/, /page/3/, ...
   // Pull pages until we reach the requested limit (bounded by maxPages to avoid runaway).
-  const maxPages = 8;
+  const maxPages = 16;
   for (let page = 1; page <= maxPages && items.length < limit; page++) {
     const url = page === 1 ? SOURCE_URL : `${SOURCE_URL.replace(/\/$/, "")}/page/${page}/`;
-    const res = await fetch(url, {
-      // Cache on the server; refresh occasionally.
-      next: { revalidate: 60 * 30 },
-      headers: REQUEST_HEADERS,
-    });
-
-    if (!res.ok) {
-      if (page === 1) throw new Error(`Failed to fetch Petrosphere latest news: ${res.status}`);
+    let html: string;
+    try {
+      html = await fetchHtml(url);
+    } catch (e) {
+      if (page === 1) {
+        const msg = e instanceof Error ? e.message : String(e);
+        throw new Error(`Failed to fetch Petrosphere latest news: ${msg}`);
+      }
       break;
     }
-
-    const html = await res.text();
     const parsed = parseLatestNewsHtml(html);
     if (parsed.length === 0) break;
 
@@ -362,10 +440,7 @@ export async function fetchPetrosphereLatestNews(limit = 6): Promise<CompanyNews
       let imageSrc = p.imageSrc;
       if (!imageSrc && p.href) {
         try {
-          const articleHtml = await fetch(p.href, {
-            next: { revalidate: 60 * 60 * 6 }, // 6-hour cache — images rarely change
-            headers: REQUEST_HEADERS,
-          }).then((r) => (r.ok ? r.text() : ""));
+          const articleHtml = await fetchHtml(p.href);
           imageSrc = parseOgImage(articleHtml) ?? "";
         } catch {
           // ignore — fall through to placeholder below
@@ -385,7 +460,7 @@ export async function fetchPetrosphereLatestNews(limit = 6): Promise<CompanyNews
         title: p.title,
         publishedAt,
         summary: p.summary || "Read the full update on Petrosphere's official website.",
-        imageSrc: imageSrc || "/logos/petrosphere.svg",
+        imageSrc: toProxiedPetrosphereAssetUrl(imageSrc || "/logos/petrosphere.svg"),
         body: [],
         // Link internally to `/news/[slug]`, but keep the source URL to fetch the full article on demand.
         external: false,

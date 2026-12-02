@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { LatestUpdatesSection } from "@/components/sections/LatestUpdatesSection";
 import { getCompanyNewsForSite, getCompanyNewsMergedAsync } from "@/lib/site-content";
 
-export const revalidate = 300;
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Company Updates & CSR",
@@ -12,7 +12,10 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  const items = await getCompanyNewsMergedAsync(100).catch(() => getCompanyNewsForSite());
+  // Fresh CMS read so backfills (e.g. full WP import) appear without waiting on stale cache.
+  const items = await getCompanyNewsMergedAsync(100, { fresh: true }).catch(() =>
+    getCompanyNewsForSite(),
+  );
 
   return (
     <LatestUpdatesSection

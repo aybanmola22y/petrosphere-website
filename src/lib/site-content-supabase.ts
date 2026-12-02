@@ -9,8 +9,23 @@ import type {
 import { createCmsAdminClient } from "@/lib/supabase/cms-admin";
 import type { Json } from "@/lib/supabase/types/database";
 import { normalizeHeroMasonry } from "@/lib/hero-masonry";
+import { toProxiedPetrosphereAssetUrl } from "@/lib/petrosphere-asset-url";
 import { canonicalNewsSlug, newsSlugsMatch, sanitizeNewsItem } from "@/lib/news-slug";
 import type { SiteContentSnapshot, SiteStat } from "@/types/site-content";
+
+function localizeNewsAssetUrls(item: CompanyNewsItem): CompanyNewsItem {
+  const body = (item.body ?? []).map((block) => {
+    if (block.type === "image") {
+      return { ...block, src: toProxiedPetrosphereAssetUrl(block.src) };
+    }
+    return block;
+  });
+  return {
+    ...item,
+    imageSrc: toProxiedPetrosphereAssetUrl(item.imageSrc),
+    body,
+  };
+}
 
 /** Admin-created posts use ids like `news-1730000000000`. */
 export function isAuthoredNewsId(id: string): boolean {
@@ -35,7 +50,7 @@ function rowToNewsItem(row: {
   cta?: Json | null;
   location?: string | null;
 }): CompanyNewsItem {
-  return {
+  return localizeNewsAssetUrls({
     id: row.id ?? row.slug,
     slug: canonicalNewsSlug(row.slug),
     category: row.category as CompanyNewsItem["category"],
@@ -48,7 +63,7 @@ function rowToNewsItem(row: {
     externalHref: row.external_href ?? undefined,
     cta: (row.cta as CompanyNewsItem["cta"]) ?? undefined,
     location: row.location?.trim() || undefined,
-  };
+  });
 }
 
 function newsItemToAuthoredRow(item: CompanyNewsItem) {

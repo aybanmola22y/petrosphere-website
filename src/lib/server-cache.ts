@@ -33,7 +33,8 @@ export function getCachedCmsSnapshot(): Promise<CachedCmsStored> {
         heroMasonry: cms.heroMasonry,
       };
     },
-    ["site-cms-snapshot"],
+    // Bump key when CMS backfill lands so stale 6-post snapshots are not served.
+    ["site-cms-snapshot", "overrides-v2"],
     { revalidate: CACHE_REVALIDATE_SECONDS.cms, tags: [CACHE_TAGS.cms] },
   )();
 }

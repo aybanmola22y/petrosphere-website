@@ -240,8 +240,11 @@ function removeDummySeedNews(items: CompanyNewsItem[]): CompanyNewsItem[] {
  * fall back to Petrosphere fetch. Does not write to disk.
  */
 /** Merged Petrosphere fetch + local overrides, with seed/dummy posts removed. */
-export async function getCompanyNewsMergedAsync(limit = 6): Promise<CompanyNewsItem[]> {
-  const stored = await readStoredForPublic();
+export async function getCompanyNewsMergedAsync(
+  limit = 6,
+  options?: { fresh?: boolean },
+): Promise<CompanyNewsItem[]> {
+  const stored = options?.fresh ? await readStoredUncached() : await readStoredForPublic();
   const { authored, overrides, hiddenSlugs } = splitStoredNews(stored);
 
   const fetched = isPetrosphereWpNewsFetchEnabled()
