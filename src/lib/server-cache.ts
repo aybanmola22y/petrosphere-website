@@ -34,7 +34,7 @@ export function getCachedCmsSnapshot(): Promise<CachedCmsStored> {
       };
     },
     // Bump key when CMS backfill lands so stale 6-post snapshots are not served.
-    ["site-cms-snapshot", "overrides-v2"],
+    ["site-cms-snapshot", "overrides-v3-images"],
     { revalidate: CACHE_REVALIDATE_SECONDS.cms, tags: [CACHE_TAGS.cms] },
   )();
 }
