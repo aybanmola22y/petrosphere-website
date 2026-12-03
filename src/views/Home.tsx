@@ -49,7 +49,6 @@ export default function Home({
     { src: "/logos/accreditations/prc.png", alt: "PRC" },
     { src: "/logos/accreditations/TESDA.png", alt: "TESDA" },
     { src: "/logos/accreditations/pecb.png", alt: "PECB", multiply: true },
-    { src: "/logos/accreditations/iadc.png", alt: "IADC", multiply: true },
     { src: "/logos/accreditations/british.svg", alt: "British Council" },
     { src: "/logos/accreditations/idp.svg", alt: "IDP" },
     { src: "/logos/accreditations/ielts.png", alt: "IELTS", multiply: true },

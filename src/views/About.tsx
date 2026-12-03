@@ -28,7 +28,7 @@ import {
 import { milestones } from "@/data/mockData";
 import { cn } from "@/lib/utils";
 
-const aboutImg = "/background.jpg";
+const aboutImg = "/images/petrosphere-company-profile-2026.jpg";
 
 /**
  * Exact pin from Google Maps listing:
@@ -558,19 +558,15 @@ export default function About() {
             transition={{ duration: 0.6, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
             className="overflow-hidden rounded-3xl border border-border bg-secondary/40"
           >
-            <div className="relative aspect-[16/10] sm:aspect-[2/1] lg:aspect-[21/9]">
+            <div className="relative aspect-[16/9] w-full bg-[#00044a]">
               <Image
                 src={aboutImg}
-                alt="Petrosphere Incorporated organization group photo"
+                alt="Petrosphere Incorporated company profile — celebrating 12 years of excellence"
                 fill
                 priority
-                quality={88}
-                className="about-intro-photo object-cover object-[center_38%]"
-                sizes="(max-width: 1280px) 100vw, 1200px"
-              />
-              <div
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/40 via-transparent to-transparent"
-                aria-hidden
+                unoptimized
+                className="about-intro-photo object-contain object-center"
+                sizes="100vw"
               />
             </div>
 
@@ -611,8 +607,7 @@ export default function About() {
                 </p>
                 <p>
                   Petrosphere is also accredited by the Professional Regulation Commission (PRC) as a
-                  Continuing Professional Development Provider, TESDA, the International Association of
-                  Drilling Contractors (IADC) in the United States, and the Professional Evaluation
+                  Continuing Professional Development Provider, TESDA, and the Professional Evaluation
                   and Certification Board (PECB) in Canada. Approvals with IOSH UK are still in
                   progress.
                 </p>
@@ -640,7 +635,7 @@ export default function About() {
                   },
                   {
                     label: "Also accredited by",
-                    value: "PRC, TESDA, IADC, PECB",
+                    value: "PRC, TESDA, PECB",
                     note: "Local and international partners",
                     icon: <ClipboardDocumentCheckIcon className="h-4 w-4" />,
                   },
